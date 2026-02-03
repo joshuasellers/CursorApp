@@ -23,10 +23,10 @@ A fullstack application built with **Spring Boot** (Java) and **React** that all
 ### What This Application Does
 
 This application allows users to:
-- **Upload files** of various types (text, images, documents, etc.)
+- **Upload files** of various types (text, images, documents, etc.) via the "Select File" tab
 - **View a list** of all uploaded files with their metadata
 - **Analyze files** to get detailed information about their content
-- **Download files** that were previously uploaded
+- **Download files** that were previously uploaded via the "Download File" tab
 - **Delete files** from the system
 
 ### Technology Stack
@@ -75,8 +75,9 @@ This application allows users to:
 Before you begin, ensure you have the following installed:
 
 - **Java 17** or higher
-  - Check: `java --version`
+  - Check: `java -version`
   - Download: [Oracle JDK](https://www.oracle.com/java/technologies/downloads/) or [OpenJDK](https://openjdk.org/)
+  - On macOS, you can install via Homebrew: `brew install openjdk@17`
   
 - **Node.js 18** or higher and npm
   - Check: `node --version` and `npm --version`
@@ -89,7 +90,7 @@ Before you begin, ensure you have the following installed:
 ### Step 1: Clone or Navigate to the Project
 
 ```bash
-cd cursorApp
+cd cursorApp/CursorApp
 ```
 
 ### Step 2: Set Up the Backend
@@ -99,17 +100,28 @@ cd cursorApp
    cd backend
    ```
 
+2. **Set Java 17** (if you have multiple Java versions):
+   ```bash
+   export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
+   export PATH=$JAVA_HOME/bin:$PATH
+   ```
+   (On macOS with Homebrew - adjust for your system)
+
 2. Build the project (this will download dependencies):
    ```bash
    ./gradlew build
    ```
    On Windows, use: `gradlew.bat build`
+   
+   **Note**: If you get Java version errors, make sure Java 17 is set (see step 1 above)
 
 3. Run the backend:
    ```bash
    ./gradlew bootRun
    ```
    On Windows, use: `gradlew.bat bootRun`
+   
+   **Note**: Keep this terminal window open - the backend runs in this process
 
 4. Verify the backend is running:
    - Open your browser and go to: `http://localhost:8080`
@@ -136,14 +148,20 @@ cd cursorApp
    npm start
    ```
 
-4. The frontend should automatically open in your browser at `http://localhost:3000`
+4. The frontend should automatically open in your browser
+   - **Primary port**: `http://localhost:3000`
+   - **Alternative port**: If port 3000 is in use, React will automatically use `http://localhost:3001`
+   - The backend CORS is configured to support both ports
 
 ### Step 4: Verify Everything Works
 
-1. Make sure both backend (port 8080) and frontend (port 3000) are running
-2. In the browser, you should see the File Processing Application interface
-3. Try uploading a text file to test the functionality
+1. Make sure both backend (port 8080) and frontend (port 3000 or 3001) are running
+2. In the browser, you should see the File Processing Application interface with two tabs:
+   - **Select File**: Upload and manage files
+   - **Download File**: Browse and download files from storage
+3. Try uploading a text file using the "Select File" tab
 4. Check that the file appears in the list and you can view its analysis
+5. Switch to the "Download File" tab to download files
 
 ---
 
@@ -250,7 +268,8 @@ React displays in UI
 ### Backend Structure
 
 ```
-backend/
+CursorApp/
+├── backend/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/cursorapp/
@@ -294,7 +313,7 @@ backend/
 ### Frontend Structure
 
 ```
-frontend/
+├── frontend/
 ├── public/
 │   └── index.html              # HTML template
 ├── src/
@@ -308,17 +327,35 @@ frontend/
 │   ├── App.css                 # Application styles
 │   ├── index.js                # React entry point
 │   └── index.css               # Global styles
-├── package.json                # Node.js dependencies
-└── .gitignore                  # Git ignore rules
+│   ├── package.json                # Node.js dependencies
+│   └── .gitignore                  # Git ignore rules
+└── README.md                       # This file
 ```
 
 **Key Files Explained:**
 
-- **App.jsx**: Main component that orchestrates the application
-- **FileUpload.jsx**: Handles file selection and upload
-- **FileList.jsx**: Displays list of uploaded files
+- **App.jsx**: Main component that orchestrates the application with tab navigation
+- **FileUpload.jsx**: Handles file selection and upload (used in "Select File" tab)
+- **FileList.jsx**: Displays list of uploaded files (used in both tabs with different modes)
 - **FileAnalysis.jsx**: Shows detailed analysis of a selected file
 - **api.js**: Contains functions to communicate with the backend API
+
+### User Interface Features
+
+The application features a **tab-based interface**:
+
+- **Select File Tab**:
+  - Upload files using drag-and-drop or file picker
+  - View list of all uploaded files with metadata
+  - View detailed file analysis (word count, line count, etc.)
+  - Delete files from the system
+  - Download files
+
+- **Download File Tab**:
+  - Browse all available files in storage
+  - Click on any file to download it
+  - View file metadata (name, size, type, upload date)
+  - Quick download functionality
 
 ---
 
@@ -552,14 +589,18 @@ curl -X DELETE http://localhost:8080/api/files/1
 
 ### Running Backend Tests
 
-Navigate to the `backend` directory and run:
+Navigate to the `CursorApp/backend` directory and run:
 
 ```bash
+cd CursorApp/backend
+export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
+export PATH=$JAVA_HOME/bin:$PATH
 ./gradlew test
 ```
 
 On Windows:
 ```bash
+cd CursorApp\backend
 gradlew.bat test
 ```
 
@@ -579,9 +620,10 @@ gradlew.bat test
 
 ### Running Frontend Tests
 
-Navigate to the `frontend` directory and run:
+Navigate to the `CursorApp/frontend` directory and run:
 
 ```bash
+cd CursorApp/frontend
 npm test
 ```
 
@@ -605,7 +647,7 @@ npm test
    }
    ```
 
-3. **Add endpoint to Controller** (`FileController.java`):
+3. **Add endpoint to Controller** (`CursorApp/backend/src/main/java/com/cursorapp/api/rest/FileController.java`):
    ```java
    @GetMapping("/new-endpoint/{id}")
    public ResponseEntity<NewResponse> newEndpoint(@PathVariable Long id) {
@@ -616,11 +658,11 @@ npm test
 
 4. **Add mapper method** (`FileMapper.java`) if converting entities to DTOs
 
-5. **Write tests** in `FileControllerTest.java`
+5. **Write tests** in `CursorApp/backend/src/test/java/com/cursorapp/api/rest/FileControllerTest.java`
 
 ### How to Add a New File Analysis Feature
 
-1. **Modify FileAnalysisService** (`FileAnalysisService.java`):
+1. **Modify FileAnalysisService** (`CursorApp/backend/src/main/java/com/cursorapp/service/FileAnalysisService.java`):
    ```java
    public Map<String, Object> analyzeFile(MultipartFile file) {
        Map<String, Object> analysis = new HashMap<>();
@@ -630,17 +672,17 @@ npm test
    }
    ```
 
-2. **Update tests** in `FileAnalysisServiceTest.java`
+2. **Update tests** in `CursorApp/backend/src/test/java/com/cursorapp/service/FileAnalysisServiceTest.java`
 
 ### How to Modify the Database Schema
 
-1. **Modify Entity** (`FileMetadata.java`):
+1. **Modify Entity** (`CursorApp/backend/src/main/java/com/cursorapp/model/FileMetadata.java`):
    ```java
    @Column
    private String newField;
    ```
 
-2. **H2 will auto-update** (because `ddl-auto: create-drop` in `application.yml`)
+2. **H2 will auto-update** (because `ddl-auto: create-drop` in `CursorApp/backend/src/main/resources/application.yml`)
    - For production, you'd use database migrations (Flyway/Liquibase)
 
 3. **Update DTOs** if the new field should be exposed via API
@@ -671,19 +713,27 @@ npm test
 
 **Solutions:**
 1. Verify backend is running on port 8080
-2. Check CORS configuration in `WebConfig.java`
+2. Check CORS configuration in `WebConfig.java` (should allow both ports 3000 and 3001)
 3. Check browser console for CORS errors
-4. Verify API URL in `frontend/src/services/api.js` is correct
+4. Verify API URL in `frontend/src/services/api.js` is correct (`http://localhost:8080/api/files`)
+5. **If frontend is on port 3001**: Make sure you've restarted the backend after CORS changes
+6. Check that both services are running:
+   - Backend: `curl http://localhost:8080/api/files` should return JSON
+   - Frontend: Check the URL in your browser (should be localhost:3000 or 3001)
 
 ### Files Not Uploading
 
-**Problem**: File upload fails or files don't appear
+**Problem**: File upload fails or files don't appear (400 error)
 
 **Solutions:**
 1. Check file size (max 10MB by default - see `application.yml`)
-2. Check `uploads/` directory exists and is writable
-3. Check backend logs for errors
-4. Verify database is running (H2 console)
+2. Check that the file is not empty (0 bytes)
+3. Check `uploads/` directory exists and is writable (created automatically in `backend/uploads/`)
+4. Check backend logs for errors
+5. Check browser console (F12) for detailed error messages
+6. Verify database is running (H2 console)
+7. **If you see 400 error**: Check browser console for the specific error message - the backend now returns detailed error messages
+8. Make sure you're using the "Select File" tab for uploading
 
 ### Database Data Disappears
 
@@ -706,8 +756,8 @@ spring:
 
 ### How to Check if Frontend is Running
 
-1. Open browser: `http://localhost:3000`
-2. You should see the application interface
+1. Open browser: `http://localhost:3000` (or `http://localhost:3001` if 3000 is in use)
+2. You should see the application interface with "Select File" and "Download File" tabs
 3. Check browser console (F12) for errors
 
 ### How to View Logs
@@ -762,7 +812,7 @@ spring:
 
 **In-Memory Database**: A database that stores data in your computer's RAM instead of on disk. When the application stops, the data is lost. Good for testing, but not for production.
 
-**CORS (Cross-Origin Resource Sharing)**: A security feature that allows your React frontend (running on one port, like 3000) to make requests to your Spring Boot backend (running on another port, like 8080). Without CORS configuration, browsers block these requests for security reasons.
+**CORS (Cross-Origin Resource Sharing)**: A security feature that allows your React frontend (running on one port, like 3000 or 3001) to make requests to your Spring Boot backend (running on another port, like 8080). Without CORS configuration, browsers block these requests for security reasons. This application is configured to support both ports 3000 and 3001.
 
 **Mock**: In testing, a mock is a fake object that simulates the behavior of a real object. For example, you might mock a repository so you can test a service without actually connecting to a database.
 
@@ -861,15 +911,18 @@ spring:
 5. **Batch Operations**: Upload or delete multiple files at once
 6. **File Sharing**: Generate shareable links for files
 7. **Advanced Analysis**: Add more analysis features (sentiment analysis for text, image recognition, etc.)
+8. **File Versioning**: Keep track of file versions when re-uploading
+9. **Drag and Drop Improvements**: Enhanced drag-and-drop with progress indicators
+10. **File Type Filtering**: Filter files by type in the download tab
 
 ### How to Add GraphQL Support
 
-1. **Add GraphQL dependency** to `build.gradle`:
+1. **Add GraphQL dependency** to `CursorApp/backend/build.gradle`:
    ```gradle
    implementation 'org.springframework.boot:spring-boot-starter-graphql'
    ```
 
-2. **Create GraphQL schema** in `src/main/resources/graphql/schema.graphqls`:
+2. **Create GraphQL schema** in `CursorApp/backend/src/main/resources/graphql/schema.graphqls`:
    ```graphql
    type Query {
        files: [File]
@@ -890,7 +943,7 @@ spring:
    }
    ```
 
-3. **Create GraphQL resolvers** in `api/graphql/`:
+3. **Create GraphQL resolvers** in `CursorApp/backend/src/main/java/com/cursorapp/api/graphql/`:
    ```java
    @Component
    public class FileQueryResolver implements GraphQLQueryResolver {
@@ -905,12 +958,12 @@ spring:
 
 1. **Choose a database** (PostgreSQL, MySQL, etc.)
 
-2. **Add dependency** to `build.gradle`:
+2. **Add dependency** to `CursorApp/backend/build.gradle` (if not already present):
    ```gradle
    runtimeOnly 'org.postgresql:postgresql'
    ```
 
-3. **Update `application.yml`**:
+3. **Update `CursorApp/backend/src/main/resources/application.yml`**:
    ```yaml
    spring:
      datasource:
