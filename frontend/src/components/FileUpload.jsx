@@ -41,6 +41,15 @@ const FileUpload = ({ onUploadSuccess }) => {
     }
   };
 
+  const handleSelectButtonClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const fileInput = document.getElementById('file-input');
+    if (fileInput) {
+      fileInput.click();
+    }
+  };
+
   const handleUpload = async () => {
     if (!selectedFile) {
       setError('Please select a file first');
@@ -84,7 +93,7 @@ const FileUpload = ({ onUploadSuccess }) => {
           <p className="upload-text">
             {selectedFile ? selectedFile.name : 'Drag and drop a file here, or click to select'}
           </p>
-          <button type="button" className="select-button">
+          <button type="button" className="select-button" onClick={handleSelectButtonClick}>
             Select File
           </button>
         </label>
