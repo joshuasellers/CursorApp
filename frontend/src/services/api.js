@@ -13,10 +13,10 @@ export const uploadFile = async (file) => {
   const formData = new FormData();
   formData.append('file', file);
   
-  const response = await api.post('/upload', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+  // Use axios directly - axios will automatically set Content-Type with boundary for FormData
+  const response = await axios.post(`${API_BASE_URL}/upload`, formData, {
+    // Don't set Content-Type header - axios handles it automatically for FormData
+    withCredentials: true,
   });
   
   return response.data;
