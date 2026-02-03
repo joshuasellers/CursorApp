@@ -2,7 +2,7 @@ import React from 'react';
 import { deleteFile, downloadFile } from '../services/api';
 import './FileList.css';
 
-const FileList = ({ files, onFileDeleted, onFileSelected }) => {
+const FileList = ({ files, onFileDeleted, onFileSelected, showDownloadOnly = false }) => {
   const handleDelete = async (id, fileName) => {
     if (window.confirm(`Are you sure you want to delete ${fileName}?`)) {
       try {
@@ -38,18 +38,18 @@ const FileList = ({ files, onFileDeleted, onFileSelected }) => {
   if (files.length === 0) {
     return (
       <div className="file-list-empty">
-        <p>No files uploaded yet. Upload a file to get started!</p>
+        <p>{showDownloadOnly ? 'No files available for download. Upload files first!' : 'No files uploaded yet. Upload a file to get started!'}</p>
       </div>
     );
   }
 
   return (
     <div className="file-list-container">
-      <h2>Uploaded Files</h2>
+      <h2>{showDownloadOnly ? 'Available Files for Download' : 'Uploaded Files'}</h2>
       <div className="file-list">
         {files.map((file) => (
           <div key={file.id} className="file-item">
-            <div className="file-item-info" onClick={() => onFileSelected && onFileSelected(file)}>
+            <div className={`file-item-info ${showDownloadOnly ? 'download-mode' : ''}`} onClick={showDownloadOnly ? () => handleDownload(file.id, file.originalFileName) : () => onFileSelected && onFileSelected(file)}>
               <div className="file-name">{file.originalFileName}</div>
               <div className="file-details">
                 <span className="file-type">{file.fileType.toUpperCase()}</span>
@@ -65,20 +65,24 @@ const FileList = ({ files, onFileDeleted, onFileSelected }) => {
               >
                 ⬇️
               </button>
-              <button
-                className="action-button view-button"
-                onClick={() => onFileSelected && onFileSelected(file)}
-                title="View Analysis"
-              >
-                👁️
-              </button>
-              <button
-                className="action-button delete-button"
-                onClick={() => handleDelete(file.id, file.originalFileName)}
-                title="Delete"
-              >
-                🗑️
-              </button>
+              {!showDownloadOnly && (
+                <>
+                  <button
+                    className="action-button view-button"
+                    onClick={() => onFileSelected && onFileSelected(file)}
+                    title="View Analysis"
+                  >
+                    👁️
+                  </button>
+                  <button
+                    className="action-button delete-button"
+                    onClick={() => handleDelete(file.id, file.originalFileName)}
+                    title="Delete"
+                  >
+                    🗑️
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ))}

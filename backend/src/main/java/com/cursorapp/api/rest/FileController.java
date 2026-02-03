@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/files")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:3001"})
 public class FileController {
 
     private final FileService fileService;
@@ -35,16 +35,21 @@ public class FileController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<FileUploadResponse> uploadFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file) {
         try {
-            if (file.isEmpty()) {
-                return ResponseEntity.badRequest().build();
+            if (file == null || file.isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("error", "File is empty or not provided"));
             }
             var metadata = fileService.uploadFile(file);
             FileUploadResponse response = fileMapper.toUploadResponse(metadata);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(java.util.Map.of("error", "Failed to upload file: " + e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(java.util.Map.of("error", "Unexpected error: " + e.getMessage()));
         }
     }
 

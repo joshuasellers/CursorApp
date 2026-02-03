@@ -42,6 +42,16 @@
   cursor: pointer;
 }
 
+.file-item-info.download-mode {
+  cursor: pointer;
+}
+
+.file-item-info.download-mode:hover {
+  background-color: #e7f3ff;
+  border-radius: 4px;
+  padding: 4px;
+}
+
 .file-name {
   font-weight: 600;
   font-size: 16px;

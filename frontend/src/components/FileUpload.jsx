@@ -56,17 +56,32 @@ const FileUpload = ({ onUploadSuccess }) => {
       return;
     }
 
+    // Validate file before upload
+    if (selectedFile.size === 0) {
+      setError('Cannot upload an empty file');
+      return;
+    }
+
     setUploading(true);
     setError(null);
 
     try {
+      console.log('Uploading file:', selectedFile.name, 'Size:', selectedFile.size);
       const response = await uploadFile(selectedFile);
+      console.log('Upload successful:', response);
       setSelectedFile(null);
       if (onUploadSuccess) {
         onUploadSuccess(response);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to upload file. Please try again.');
+      console.error('Upload error details:', err);
+      console.error('Error response data:', err.response?.data);
+      console.error('Error status:', err.response?.status);
+      const errorMessage = err.response?.data?.message || 
+                          err.response?.data?.error ||
+                          err.message || 
+                          `Failed to upload file. ${err.response?.status ? `Status: ${err.response.status}` : 'Please try again.'}`;
+      setError(errorMessage);
     } finally {
       setUploading(false);
     }

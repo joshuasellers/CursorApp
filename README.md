@@ -75,15 +75,15 @@ This application allows users to:
 Before you begin, ensure you have the following installed:
 
 - **Java 17** or higher
-  - Check: `java -version`
+  - Check: `java --version`
   - Download: [Oracle JDK](https://www.oracle.com/java/technologies/downloads/) or [OpenJDK](https://openjdk.org/)
   
 - **Node.js 18** or higher and npm
-  - Check: `node -version` and `npm -version`
+  - Check: `node --version` and `npm --version`
   - Download: [Node.js](https://nodejs.org/)
 
 - **Gradle 7.6** or higher (optional - the project includes Gradle Wrapper)
-  - Check: `gradle -version`
+  - Check: `gradle --version`
   - The project includes a Gradle wrapper, so you don't need to install Gradle separately
 
 ### Step 1: Clone or Navigate to the Project

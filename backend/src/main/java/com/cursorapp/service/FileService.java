@@ -2,6 +2,7 @@ package com.cursorapp.service;
 
 import com.cursorapp.model.FileMetadata;
 import com.cursorapp.repository.FileMetadataRepository;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,6 +30,28 @@ public class FileService {
         this.analysisService = analysisService;
         this.uploadDir = uploadDir;
         createUploadDirectory();
+    }
+
+    @PostConstruct
+    public void cleanupOnStartup() {
+        try {
+            Path uploadPath = Paths.get(uploadDir);
+            if (Files.exists(uploadPath)) {
+                Files.walk(uploadPath)
+                    .filter(Files::isRegularFile)
+                    .forEach(path -> {
+                        try {
+                            Files.delete(path);
+                        } catch (IOException e) {
+                            // Log warning but continue with other files
+                            System.err.println("Warning: Failed to delete file: " + path + " - " + e.getMessage());
+                        }
+                    });
+            }
+        } catch (IOException e) {
+            // Log error but don't fail startup
+            System.err.println("Warning: Failed to cleanup uploads directory on startup: " + e.getMessage());
+        }
     }
 
     private void createUploadDirectory() {

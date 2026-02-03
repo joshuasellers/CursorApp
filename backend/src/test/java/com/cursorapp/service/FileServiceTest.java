@@ -33,14 +33,14 @@ class FileServiceTest {
     @Mock
     private FileAnalysisService analysisService;
 
-    @InjectMocks
     private FileService fileService;
 
     private MultipartFile testFile;
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(fileService, "uploadDir", "test-uploads");
+        // Manually construct FileService with test upload directory
+        fileService = new FileService(repository, analysisService, "test-uploads");
         testFile = new MockMultipartFile(
                 "file",
                 "test.txt",
@@ -139,9 +139,29 @@ class FileServiceTest {
         // Then
         verify(repository, times(1)).delete(metadata);
         
-        // Cleanup
-        Files.deleteIfExists(testFile);
-        Files.deleteIfExists(testDir);
+        // Cleanup - delete file first, then directory
+        try {
+            Files.deleteIfExists(testFile);
+            // Only delete directory if it's empty
+            if (Files.exists(testDir)) {
+                try {
+                    Files.delete(testDir);
+                } catch (java.nio.file.DirectoryNotEmptyException e) {
+                    // Directory not empty, that's okay - FileService might have created files
+                    // Just delete any remaining files
+                    Files.walk(testDir)
+                        .sorted(java.util.Comparator.reverseOrder())
+                        .forEach(path -> {
+                            try {
+                                Files.deleteIfExists(path);
+                            } catch (IOException ignored) {
+                            }
+                        });
+                }
+            }
+        } catch (IOException e) {
+            // Ignore cleanup errors
+        }
     }
 }
 

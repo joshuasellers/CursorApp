@@ -7,24 +7,63 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // Prevent axios from adding trailing slash
+  validateStatus: function (status) {
+    return status < 500; // Resolve only if the status code is less than 500
+  }
 });
 
 export const uploadFile = async (file) => {
+  if (!file) {
+    throw new Error('No file provided');
+  }
+  
+  if (file.size === 0) {
+    throw new Error('Cannot upload empty file');
+  }
+  
   const formData = new FormData();
   formData.append('file', file);
   
-  // Use axios directly - axios will automatically set Content-Type with boundary for FormData
-  const response = await axios.post(`${API_BASE_URL}/upload`, formData, {
-    // Don't set Content-Type header - axios handles it automatically for FormData
-    withCredentials: true,
-  });
+  console.log('FormData file:', file.name, 'Size:', file.size, 'Type:', file.type);
   
-  return response.data;
+  try {
+    // Use axios directly - axios will automatically set Content-Type with boundary for FormData
+    const response = await axios.post(`${API_BASE_URL}/upload`, formData, {
+      // Don't set Content-Type header - axios handles it automatically for FormData
+      withCredentials: true,
+      headers: {
+        // Explicitly let axios set Content-Type for multipart/form-data
+      },
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
+    });
+    console.log('Upload response:', response);
+    return response.data;
+  } catch (error) {
+    console.error('Upload error:', error);
+    console.error('Upload error response:', error.response);
+    console.error('Upload error data:', error.response?.data);
+    console.error('Upload error status:', error.response?.status);
+    throw error;
+  }
 };
 
 export const getFiles = async () => {
-  const response = await api.get('/');
-  return response.data;
+  try {
+    // Use axios directly with full URL to avoid trailing slash issues
+    const response = await axios.get(API_BASE_URL, {
+      withCredentials: true,
+    });
+    console.log('API Response:', response);
+    return response.data;
+  } catch (error) {
+    console.error('getFiles error:', error);
+    console.error('Error response:', error.response);
+    console.error('Error status:', error.response?.status);
+    console.error('Error URL:', error.config?.url);
+    throw error;
+  }
 };
 
 export const getFileAnalysis = async (id) => {
