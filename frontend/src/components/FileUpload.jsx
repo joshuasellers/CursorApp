@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import { uploadFile } from '../services/api';
+import './FileUpload.css';
+
+const FileUpload = ({ onUploadSuccess }) => {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleFileSelect = (file) => {
+    if (file) {
+      setSelectedFile(file);
+      setError(null);
+    }
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileInput = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleFileSelect(e.target.files[0]);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      setError('Please select a file first');
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
+
+    try {
+      const response = await uploadFile(selectedFile);
+      setSelectedFile(null);
+      if (onUploadSuccess) {
+        onUploadSuccess(response);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to upload file. Please try again.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="file-upload-container">
+      <div
+        className={`file-upload-area ${dragActive ? 'drag-active' : ''}`}
+        onDragEnter={handleDrag}
+        onDragLeave={handleDrag}
+        onDragOver={handleDrag}
+        onDrop={handleDrop}
+      >
+        <input
+          type="file"
+          id="file-input"
+          className="file-input"
+          onChange={handleFileInput}
+          style={{ display: 'none' }}
+        />
+        <label htmlFor="file-input" className="file-input-label">
+          <div className="upload-icon">📁</div>
+          <p className="upload-text">
+            {selectedFile ? selectedFile.name : 'Drag and drop a file here, or click to select'}
+          </p>
+          <button type="button" className="select-button">
+            Select File
+          </button>
+        </label>
+      </div>
+
+      {selectedFile && (
+        <div className="file-info">
+          <p><strong>Selected:</strong> {selectedFile.name}</p>
+          <p><strong>Size:</strong> {(selectedFile.size / 1024).toFixed(2)} KB</p>
+        </div>
+      )}
+
+      {error && <div className="error-message">{error}</div>}
+
+      <button
+        className="upload-button"
+        onClick={handleUpload}
+        disabled={!selectedFile || uploading}
+      >
+        {uploading ? 'Uploading...' : 'Upload File'}
+      </button>
+    </div>
+  );
+};
+
+export default FileUpload;
+
