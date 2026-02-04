@@ -39,7 +39,13 @@ export const uploadFile = async (file) => {
       maxBodyLength: Infinity,
   });
     console.log('Upload response:', response);
-  return response.data;
+    // Extract the data from the ApiResponse wrapper
+    // Response structure: { success: true, data: {...file...}, message: "..." }
+    if (response.data && response.data.success && response.data.data) {
+      return response.data.data;
+    }
+    // Fallback for backward compatibility
+    return response.data.data || response.data;
   } catch (error) {
     console.error('Upload error:', error);
     console.error('Upload error response:', error.response);
@@ -56,7 +62,13 @@ export const getFiles = async () => {
       withCredentials: true,
     });
     console.log('API Response:', response);
-  return response.data;
+    // Extract the data array from the ApiResponse wrapper
+    // Response structure: { success: true, data: [...files...], message: "..." }
+    if (response.data && response.data.success && Array.isArray(response.data.data)) {
+      return response.data.data;
+    }
+    // Fallback for backward compatibility or error cases
+    return response.data.data || response.data || [];
   } catch (error) {
     console.error('getFiles error:', error);
     console.error('Error response:', error.response);
@@ -68,7 +80,13 @@ export const getFiles = async () => {
 
 export const getFileAnalysis = async (id) => {
   const response = await api.get(`/${id}`);
-  return response.data;
+  // Extract the data from the ApiResponse wrapper
+  // Response structure: { success: true, data: {...analysis...}, message: "..." }
+  if (response.data && response.data.success && response.data.data) {
+    return response.data.data;
+  }
+  // Fallback for backward compatibility
+  return response.data.data || response.data;
 };
 
 export const deleteFile = async (id) => {

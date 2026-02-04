@@ -3,6 +3,9 @@ import { deleteFile, downloadFile } from '../services/api';
 import './FileList.css';
 
 const FileList = ({ files, onFileDeleted, onFileSelected, showDownloadOnly = false }) => {
+  // Ensure files is always an array
+  const filesArray = Array.isArray(files) ? files : [];
+  
   const handleDelete = async (id, fileName) => {
     if (window.confirm(`Are you sure you want to delete ${fileName}?`)) {
       try {
@@ -35,7 +38,7 @@ const FileList = ({ files, onFileDeleted, onFileSelected, showDownloadOnly = fal
     return date.toLocaleString();
   };
 
-  if (files.length === 0) {
+  if (filesArray.length === 0) {
     return (
       <div className="file-list-empty">
         <p>{showDownloadOnly ? 'No files available for download. Upload files first!' : 'No files uploaded yet. Upload a file to get started!'}</p>
@@ -47,7 +50,7 @@ const FileList = ({ files, onFileDeleted, onFileSelected, showDownloadOnly = fal
     <div className="file-list-container">
       <h2>{showDownloadOnly ? 'Available Files for Download' : 'Uploaded Files'}</h2>
       <div className="file-list">
-        {files.map((file) => (
+        {filesArray.map((file) => (
           <div key={file.id} className="file-item">
             <div className={`file-item-info ${showDownloadOnly ? 'download-mode' : ''}`} onClick={showDownloadOnly ? () => handleDownload(file.id, file.originalFileName) : () => onFileSelected && onFileSelected(file)}>
               <div className="file-name">{file.originalFileName}</div>
