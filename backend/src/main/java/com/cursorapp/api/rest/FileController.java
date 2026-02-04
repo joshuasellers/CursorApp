@@ -1,5 +1,6 @@
 package com.cursorapp.api.rest;
 
+import com.cursorapp.dto.response.ApiResponse;
 import com.cursorapp.dto.response.FileAnalysisResponse;
 import com.cursorapp.dto.response.FileMetadataResponse;
 import com.cursorapp.dto.response.FileUploadResponse;
@@ -35,44 +36,42 @@ public class FileController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<ApiResponse<FileUploadResponse>> uploadFile(@RequestParam("file") MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error("File is empty or not provided", "FILE_EMPTY"));
+        }
+        
         try {
-            if (file == null || file.isEmpty()) {
-                return ResponseEntity.badRequest()
-                    .body(java.util.Map.of("error", "File is empty or not provided"));
-            }
             var metadata = fileService.uploadFile(file);
             FileUploadResponse response = fileMapper.toUploadResponse(metadata);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(response, "File uploaded successfully"));
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(java.util.Map.of("error", "Failed to upload file: " + e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(java.util.Map.of("error", "Unexpected error: " + e.getMessage()));
+                .body(ApiResponse.error("Failed to upload file: " + e.getMessage(), "UPLOAD_FAILED"));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<FileMetadataResponse>> getAllFiles() {
+    public ResponseEntity<ApiResponse<List<FileMetadataResponse>>> getAllFiles() {
         List<FileMetadataResponse> files = fileService.getAllFiles().stream()
                 .map(fileMapper::toMetadataResponse)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(files);
+        return ResponseEntity.ok(ApiResponse.success(files, "Files retrieved successfully"));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<FileAnalysisResponse> getFileById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<FileAnalysisResponse>> getFileById(@PathVariable Long id) {
         try {
             var metadata = fileService.getFileById(id);
             Map<String, Object> analysis = fileService.analyzeFile(id);
             FileMetadataResponse metadataResponse = fileMapper.toMetadataResponse(metadata);
             FileAnalysisResponse response = new FileAnalysisResponse(metadataResponse, analysis);
-            return ResponseEntity.ok(response);
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(ApiResponse.success(response, "File retrieved successfully"));
         } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error("Failed to analyze file: " + e.getMessage(), "ANALYSIS_FAILED"));
         }
     }
 
@@ -100,14 +99,13 @@ public class FileController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFile(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteFile(@PathVariable Long id) {
         try {
             fileService.deleteFile(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(ApiResponse.success(null, "File deleted successfully"));
         } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error("Failed to delete file: " + e.getMessage(), "DELETE_FAILED"));
         }
     }
 }

@@ -38,12 +38,15 @@ dependencies {
     implementation 'org.mapstruct:mapstruct:1.5.5.Final'
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
     
-    // Optional: GraphQL (for future use)
-    // implementation 'org.springframework.boot:spring-boot-starter-graphql'
-    
-    // Testing
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.mockito:mockito-core'
+        // Optional: GraphQL (for future use)
+        // implementation 'org.springframework.boot:spring-boot-starter-graphql'
+        
+        // API Documentation
+        implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+        
+        // Testing
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testImplementation 'org.mockito:mockito-core'
 }
 
 tasks.named('test') {

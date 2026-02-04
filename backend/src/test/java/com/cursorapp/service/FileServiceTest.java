@@ -34,6 +34,9 @@ class FileServiceTest {
     @Mock
     private FileAnalysisService analysisService;
 
+    @Mock
+    private com.cursorapp.service.StorageService storageService;
+
     private FileService fileService;
 
     private MultipartFile testFile;
@@ -41,7 +44,7 @@ class FileServiceTest {
     @BeforeEach
     void setUp() {
         // Manually construct FileService with test upload directory
-        fileService = new FileService(repository, analysisService, "test-uploads");
+        fileService = new FileService(repository, analysisService, storageService, "test-uploads");
         testFile = new MockMultipartFile(
                 "file",
                 "test.txt",
@@ -60,6 +63,7 @@ class FileServiceTest {
         savedMetadata.setFileSize(11L);
         savedMetadata.setUploadDate(LocalDateTime.now());
 
+        when(storageService.store(any())).thenReturn("test-uploads/test-file.txt");
         when(repository.save(any(FileMetadata.class))).thenReturn(savedMetadata);
 
         // When
@@ -68,6 +72,7 @@ class FileServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(1L, result.getId());
+        verify(storageService, times(1)).store(any());
         verify(repository, times(1)).save(any(FileMetadata.class));
     }
 
@@ -114,7 +119,7 @@ class FileServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.empty());
 
         // When & Then
-        assertThrows(RuntimeException.class, () -> fileService.getFileById(1L));
+        assertThrows(com.cursorapp.exception.ResourceNotFoundException.class, () -> fileService.getFileById(1L));
         verify(repository, times(1)).findById(1L);
     }
 
@@ -123,46 +128,19 @@ class FileServiceTest {
         // Given
         FileMetadata metadata = new FileMetadata();
         metadata.setId(1L);
+        metadata.setFileName("test.txt");
         metadata.setStoragePath("test-uploads/test.txt");
 
         when(repository.findById(1L)).thenReturn(Optional.of(metadata));
+        doNothing().when(storageService).delete(anyString());
         doNothing().when(repository).delete(metadata);
-
-        // Create test directory and file
-        Path testDir = Path.of("test-uploads");
-        Files.createDirectories(testDir);
-        Path testFile = testDir.resolve("test.txt");
-        Files.createFile(testFile);
 
         // When
         fileService.deleteFile(1L);
 
         // Then
+        verify(storageService, times(1)).delete("test.txt");
         verify(repository, times(1)).delete(metadata);
-        
-        // Cleanup - delete file first, then directory
-        try {
-            Files.deleteIfExists(testFile);
-            // Only delete directory if it's empty
-            if (Files.exists(testDir)) {
-                try {
-                    Files.delete(testDir);
-                } catch (java.nio.file.DirectoryNotEmptyException e) {
-                    // Directory not empty, that's okay - FileService might have created files
-                    // Just delete any remaining files
-                    Files.walk(testDir)
-                        .sorted(java.util.Comparator.reverseOrder())
-                        .forEach(path -> {
-                            try {
-                                Files.deleteIfExists(path);
-                            } catch (IOException ignored) {
-                            }
-                        });
-                }
-            }
-        } catch (IOException e) {
-            // Ignore cleanup errors
-        }
     }
 
     @Test
@@ -170,17 +148,21 @@ class FileServiceTest {
         // Given
         FileMetadata metadata = new FileMetadata();
         metadata.setId(1L);
+        metadata.setFileName("file.txt");
         metadata.setStoragePath("test-uploads/file.txt");
 
+        java.nio.file.Path expectedPath = java.nio.file.Paths.get("test-uploads/file.txt");
         when(repository.findById(1L)).thenReturn(Optional.of(metadata));
+        when(storageService.getPath("file.txt")).thenReturn(expectedPath);
 
         // When
         java.nio.file.Path result = fileService.getFilePath(1L);
 
         // Then
         assertNotNull(result);
-        assertTrue(result.toString().contains("file.txt"));
+        assertEquals(expectedPath, result);
         verify(repository, times(1)).findById(1L);
+        verify(storageService, times(1)).getPath("file.txt");
     }
 
     @Test
@@ -188,18 +170,15 @@ class FileServiceTest {
         // Given
         FileMetadata metadata = new FileMetadata();
         metadata.setId(1L);
+        metadata.setFileName("analyze-test.txt");
         metadata.setStoragePath("test-uploads/analyze-test.txt");
         metadata.setOriginalFileName("analyze-test.txt");
         metadata.setMimeType("text/plain");
         metadata.setFileSize(11L);
 
+        Path testFilePath = Path.of("test-uploads/analyze-test.txt");
         when(repository.findById(1L)).thenReturn(Optional.of(metadata));
-
-        // Create test file
-        Path testDir = Path.of("test-uploads");
-        Files.createDirectories(testDir);
-        Path testFile = testDir.resolve("analyze-test.txt");
-        Files.write(testFile, "Hello World".getBytes());
+        when(storageService.load("analyze-test.txt")).thenReturn(testFilePath);
 
         java.util.Map<String, Object> expectedAnalysis = new java.util.HashMap<>();
         expectedAnalysis.put("fileName", "analyze-test.txt");
@@ -215,14 +194,7 @@ class FileServiceTest {
         // Then
         assertNotNull(result);
         assertEquals("analyze-test.txt", result.get("fileName"));
-
-        // Cleanup
-        try {
-            Files.deleteIfExists(testFile);
-            Files.deleteIfExists(testDir);
-        } catch (IOException e) {
-            // Ignore cleanup errors
-        }
+        verify(storageService, times(1)).load("analyze-test.txt");
     }
 
     @Test
@@ -231,7 +203,7 @@ class FileServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.empty());
 
         // When & Then
-        assertThrows(RuntimeException.class, () -> fileService.analyzeFile(1L));
+        assertThrows(com.cursorapp.exception.ResourceNotFoundException.class, () -> fileService.analyzeFile(1L));
     }
 }
 

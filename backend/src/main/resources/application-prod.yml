@@ -1,0 +1,38 @@
+spring:
+  # Production Database Configuration
+  # Note: In production, use a persistent database like PostgreSQL
+  datasource:
+    url: jdbc:h2:file:./data/proddb
+    driverClassName: org.h2.Driver
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  
+  h2:
+    console:
+      enabled: false  # Disable H2 console in production
+  
+  # JPA Configuration for Production
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: validate  # Use validate in production, migrations for schema changes
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+# Production Server Configuration
+server:
+  port: ${SERVER_PORT:8080}
+
+# Production Application Configuration
+app:
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+
+logging:
+  level:
+    com.cursorapp: INFO
+    org.springframework.web: WARN
+    org.hibernate.SQL: WARN
+

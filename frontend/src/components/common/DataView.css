@@ -1,0 +1,105 @@
+.data-view-container {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.data-view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #eee;
+}
+
+.data-view-title {
+  margin: 0;
+  font-size: 24px;
+  color: #333;
+}
+
+.data-view-close {
+  background: none;
+  border: none;
+  font-size: 32px;
+  line-height: 1;
+  color: #999;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.data-view-close:hover {
+  background: #f5f5f5;
+  color: #333;
+}
+
+.data-view-content {
+  margin-bottom: 24px;
+}
+
+.data-view-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.data-view-field {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.data-view-field:last-child {
+  border-bottom: none;
+}
+
+.data-view-field-label {
+  font-weight: 600;
+  color: #666;
+  font-size: 14px;
+}
+
+.data-view-field-value {
+  color: #333;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.data-view-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: #666;
+}
+
+.data-view-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+}
+
+@media (max-width: 768px) {
+  .data-view-field {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .data-view-field-label {
+    font-weight: 600;
+  }
+}
+

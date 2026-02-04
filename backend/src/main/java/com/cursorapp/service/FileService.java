@@ -1,5 +1,6 @@
 package com.cursorapp.service;
 
+import com.cursorapp.exception.ResourceNotFoundException;
 import com.cursorapp.model.FileMetadata;
 import com.cursorapp.repository.FileMetadataRepository;
 import jakarta.annotation.PostConstruct;
@@ -14,20 +15,23 @@ import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Optional;
 
 @Service
-public class FileService {
+public class FileService implements BaseService<FileMetadata> {
 
     private final FileMetadataRepository repository;
     private final FileAnalysisService analysisService;
+    private final StorageService storageService;
     private final String uploadDir;
 
     public FileService(FileMetadataRepository repository, 
                       FileAnalysisService analysisService,
+                      StorageService storageService,
                       @Value("${app.upload.dir:uploads}") String uploadDir) {
         this.repository = repository;
         this.analysisService = analysisService;
+        this.storageService = storageService;
         this.uploadDir = uploadDir;
         createUploadDirectory();
     }
@@ -55,34 +59,71 @@ public class FileService {
     }
 
     private void createUploadDirectory() {
-        try {
-            Path path = Paths.get(uploadDir);
-            if (!Files.exists(path)) {
-                Files.createDirectories(path);
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to create upload directory", e);
-        }
+        // Directory creation is now handled by StorageService
+        // This method kept for backward compatibility
     }
 
-    public FileMetadata uploadFile(MultipartFile file) throws IOException {
-        // Generate unique file name
-        String originalFileName = file.getOriginalFilename();
-        String fileExtension = originalFileName != null && originalFileName.contains(".") 
-            ? originalFileName.substring(originalFileName.lastIndexOf(".")) 
-            : "";
-        String uniqueFileName = UUID.randomUUID().toString() + fileExtension;
-        String storagePath = uploadDir + "/" + uniqueFileName;
+    // BaseService implementation
+    @Override
+    public FileMetadata create(FileMetadata entity) {
+        return repository.save(entity);
+    }
 
-        // Save file to filesystem
-        Path filePath = Paths.get(storagePath);
-        Files.copy(file.getInputStream(), filePath);
+    @Override
+    public List<FileMetadata> findAll() {
+        return repository.findAll();
+    }
+
+    @Override
+    public Optional<FileMetadata> findById(Long id) {
+        return repository.findById(id);
+    }
+
+    @Override
+    public FileMetadata getById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("File", id));
+    }
+
+    @Override
+    public FileMetadata update(Long id, FileMetadata entity) {
+        FileMetadata existing = getById(id);
+        // Update fields (preserve file-specific fields)
+        existing.setOriginalFileName(entity.getOriginalFileName());
+        existing.setFileType(entity.getFileType());
+        existing.setFileSize(entity.getFileSize());
+        existing.setMimeType(entity.getMimeType());
+        return repository.save(existing);
+    }
+
+    @Override
+    public void delete(Long id) {
+        FileMetadata metadata = getById(id);
+        try {
+            storageService.delete(metadata.getFileName());
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to delete file from storage", e);
+        }
+        repository.delete(metadata);
+    }
+
+    @Override
+    public boolean exists(Long id) {
+        return repository.existsById(id);
+    }
+
+    // File-specific methods
+    public FileMetadata uploadFile(MultipartFile file) throws IOException {
+        // Store file using StorageService
+        String storagePath = storageService.store(file);
+        String fileName = Path.of(storagePath).getFileName().toString();
 
         // Create and save metadata
         FileMetadata metadata = new FileMetadata();
-        metadata.setFileName(uniqueFileName);
-        metadata.setOriginalFileName(originalFileName);
-        metadata.setFileType(fileExtension.isEmpty() ? "unknown" : fileExtension.substring(1));
+        metadata.setFileName(fileName);
+        metadata.setOriginalFileName(file.getOriginalFilename());
+        String fileExtension = extractFileExtension(file.getOriginalFilename());
+        metadata.setFileType(fileExtension.isEmpty() ? "unknown" : fileExtension);
         metadata.setFileSize(file.getSize());
         metadata.setUploadDate(LocalDateTime.now());
         metadata.setStoragePath(storagePath);
@@ -96,25 +137,28 @@ public class FileService {
     }
 
     public FileMetadata getFileById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("File not found with id: " + id));
+        return getById(id);
     }
 
     public java.nio.file.Path getFilePath(Long id) {
         FileMetadata metadata = getFileById(id);
-        return Paths.get(metadata.getStoragePath());
+        return storageService.getPath(metadata.getFileName());
     }
 
     public void deleteFile(Long id) throws IOException {
-        FileMetadata metadata = getFileById(id);
-        Path filePath = Paths.get(metadata.getStoragePath());
-        Files.deleteIfExists(filePath);
-        repository.delete(metadata);
+        delete(id);
+    }
+
+    private String extractFileExtension(String fileName) {
+        if (fileName == null || !fileName.contains(".")) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf(".") + 1);
     }
 
     public Map<String, Object> analyzeFile(Long id) throws IOException {
         FileMetadata metadata = getFileById(id);
-        Path filePath = Paths.get(metadata.getStoragePath());
+        Path filePath = storageService.load(metadata.getFileName());
         
         // Use the Path-based analysis method
         return analysisService.analyzeFile(

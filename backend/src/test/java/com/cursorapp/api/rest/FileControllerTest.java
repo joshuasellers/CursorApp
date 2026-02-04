@@ -7,10 +7,17 @@ import com.cursorapp.model.FileMetadata;
 import com.cursorapp.service.FileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
@@ -19,11 +26,50 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(FileController.class)
+@WebMvcTest(
+    controllers = {FileController.class},
+    includeFilters = {
+        @ComponentScan.Filter(
+            type = FilterType.ASSIGNABLE_TYPE,
+            classes = {com.cursorapp.exception.GlobalExceptionHandler.class}
+        ),
+        @ComponentScan.Filter(
+            type = FilterType.ASSIGNABLE_TYPE,
+            classes = {com.cursorapp.config.WebConfig.class}
+        )
+    },
+    excludeAutoConfiguration = {
+        DataSourceAutoConfiguration.class,
+        HibernateJpaAutoConfiguration.class,
+        org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration.class
+    },
+    excludeFilters = {
+        @ComponentScan.Filter(
+            type = FilterType.REGEX,
+            pattern = "com\\.cursorapp\\.service\\.impl\\..*"
+        ),
+        @ComponentScan.Filter(
+            type = FilterType.ASSIGNABLE_TYPE,
+            classes = {
+                com.cursorapp.service.FileService.class,
+                com.cursorapp.config.JpaAuditingConfig.class
+            }
+        ),
+        @ComponentScan.Filter(
+            type = FilterType.REGEX,
+            pattern = "com\\.cursorapp\\.config\\.JpaAuditingConfig"
+        )
+    }
+)
+@Import(FileControllerTestConfig.class)
+@TestPropertySource(properties = {
+    "app.upload.dir=test-uploads"
+})
 class FileControllerTest {
 
     @Autowired
@@ -61,8 +107,9 @@ class FileControllerTest {
         mockMvc.perform(multipart("/api/files/upload")
                         .file(file))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.fileName").value("test.txt"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(1L))
+                .andExpect(jsonPath("$.data.fileName").value("test.txt"));
     }
 
     @Test
@@ -93,9 +140,10 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[1].id").value(2L));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].id").value(1L))
+                .andExpect(jsonPath("$.data[1].id").value(2L));
     }
 
     @Test
@@ -116,18 +164,20 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.metadata.id").value(1L))
-                .andExpect(jsonPath("$.analysis.wordCount").value(10));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.metadata.id").value(1L))
+                .andExpect(jsonPath("$.data.analysis.wordCount").value(10));
     }
 
     @Test
     void testDeleteFile() throws Exception {
-        // Given
-        when(fileService.getFileById(1L)).thenReturn(new FileMetadata());
+        // Given - deleteFile throws IOException, but controller catches it
+        doNothing().when(fileService).deleteFile(anyLong());
 
         // When & Then
         mockMvc.perform(delete("/api/files/1"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test
@@ -140,11 +190,12 @@ class FileControllerTest {
                 new byte[0]
         );
 
-        // When & Then
+        // When & Then - Controller returns ApiResponse with error
         mockMvc.perform(multipart("/api/files/upload")
                         .file(emptyFile))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("File is empty or not provided"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error").exists());
     }
 
     @Test
@@ -163,17 +214,19 @@ class FileControllerTest {
         mockMvc.perform(multipart("/api/files/upload")
                         .file(file))
                 .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").exists());
     }
 
     @Test
     void testGetFileById_NotFound() throws Exception {
         // Given
-        when(fileService.getFileById(1L)).thenThrow(new RuntimeException("File not found"));
+        when(fileService.getFileById(1L)).thenThrow(new com.cursorapp.exception.ResourceNotFoundException("File", 1L));
 
         // When & Then
         mockMvc.perform(get("/api/files/1"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Resource Not Found"));
     }
 
     @Test
@@ -192,39 +245,44 @@ class FileControllerTest {
 
         // When & Then
         mockMvc.perform(get("/api/files/1"))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
     void testDownloadFile_NotFound() throws Exception {
         // Given
-        when(fileService.getFilePath(1L)).thenThrow(new RuntimeException("File not found"));
+        when(fileService.getFilePath(1L)).thenThrow(new com.cursorapp.exception.ResourceNotFoundException("File", 1L));
 
         // When & Then
         mockMvc.perform(get("/api/files/1/download"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Resource Not Found"));
     }
 
     @Test
     void testDeleteFile_NotFound() throws Exception {
-        // Given - deleteFile calls getFileById internally, which throws RuntimeException
-        doThrow(new RuntimeException("File not found")).when(fileService).deleteFile(1L);
+        // Given - deleteFile calls getFileById internally, which throws ResourceNotFoundException
+        doThrow(new com.cursorapp.exception.ResourceNotFoundException("File", 1L)).when(fileService).deleteFile(anyLong());
 
-        // When & Then - The controller catches RuntimeException and returns 404
+        // When & Then - The global exception handler catches ResourceNotFoundException and returns 404
         mockMvc.perform(delete("/api/files/1"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Resource Not Found"));
     }
 
     @Test
     void testDeleteFile_IOException() throws Exception {
         // Given
         FileMetadata metadata = new FileMetadata();
+        metadata.setId(1L);
         when(fileService.getFileById(1L)).thenReturn(metadata);
-        doThrow(new IOException("Delete failed")).when(fileService).deleteFile(1L);
+        doThrow(new IOException("Delete failed")).when(fileService).deleteFile(anyLong());
 
         // When & Then
         mockMvc.perform(delete("/api/files/1"))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }
 

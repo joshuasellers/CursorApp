@@ -2,27 +2,10 @@ spring:
   application:
     name: cursor-app-backend
   
-  # H2 Database Configuration
-  datasource:
-    url: jdbc:h2:mem:testdb
-    driverClassName: org.h2.Driver
-    username: sa
-    password: 
-  
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-  
-  # JPA Configuration
+  # JPA Auditing - Enable for BaseEntity createdAt/updatedAt
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
-    hibernate:
-      ddl-auto: create-drop
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    auditing:
+      enabled: true
   
   # File Upload Configuration
   servlet:
@@ -30,13 +13,8 @@ spring:
       enabled: true
       max-file-size: 10MB
       max-request-size: 10MB
-
-# Server Configuration
-server:
-  port: 8080
-
-# Application Configuration
-app:
-  upload:
-    dir: uploads
+  
+  # Default profile (can be overridden with spring.profiles.active)
+  profiles:
+    active: dev
 

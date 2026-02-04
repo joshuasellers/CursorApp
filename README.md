@@ -14,7 +14,8 @@ A fullstack application built with **Spring Boot** (Java) and **React** that all
 8. [Common Tasks](#common-tasks)
 9. [Troubleshooting](#troubleshooting)
 10. [Glossary](#glossary)
-11. [Next Steps](#next-steps)
+11. [Extending the Application](#extending-the-application)
+12. [Next Steps](#next-steps)
 
 ---
 
@@ -899,6 +900,62 @@ spring:
 **Metadata**: Data about data. File metadata includes information like file name, size, type, and upload date - but not the actual file content.
 
 ---
+
+## Extending the Application
+
+This codebase is designed to be easily extensible. You can quickly add new domains (Users, Products, Orders, etc.) by following the established patterns.
+
+### Quick Start: Adding a New Domain
+
+The fastest way to add a new domain is to follow the **Domain Template Guide** located at `docs/DOMAIN_TEMPLATE.md`. This guide provides a complete example using a User domain.
+
+### Architecture Patterns
+
+The application uses several base classes and interfaces that make extension easy:
+
+1. **BaseEntity** - All entities extend this to get `id`, `createdAt`, `updatedAt`
+2. **BaseRepository** - Generic repository interface for common operations
+3. **BaseService** - Service interface with standard CRUD methods
+4. **BaseController** - Abstract controller with standard REST endpoints
+5. **BaseMapper** - Mapper interface for Entity ↔ DTO conversion
+
+### Key Features for Extension
+
+- **Global Exception Handling** - Consistent error responses across all endpoints
+- **API Response Wrapper** - Standardized `ApiResponse<T>` format
+- **Validation Framework** - Bean Validation with custom validators
+- **Storage Service Interface** - Swappable storage implementations
+- **Generic Frontend Components** - Reusable `DataList`, `DataForm`, `DataView`
+- **Custom Hooks** - `useApi` and `useData` for frontend CRUD operations
+
+### Example: Adding a User Domain
+
+1. Create `User` entity extending `BaseEntity`
+2. Create `UserRepository` extending `BaseRepository<User>`
+3. Create `UserService` implementing `BaseService<User>`
+4. Create DTOs (`UserRequest`, `UserResponse`)
+5. Create `UserMapper` for conversions
+6. Create `UserController` using `ApiResponse` wrapper
+
+See `docs/DOMAIN_TEMPLATE.md` for the complete code example.
+
+### Time to Add New Domain
+
+Following the template, you can add a complete new domain (backend + frontend) in **15-30 minutes**.
+
+### Configuration Profiles
+
+The application supports multiple environments:
+- **Development**: `application-dev.yml` (in-memory H2, debug logging)
+- **Production**: `application-prod.yml` (file-based H2, info logging)
+
+Set the active profile with: `spring.profiles.active=dev`
+
+### API Documentation
+
+Once the application is running, visit:
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
 ## Next Steps
 
