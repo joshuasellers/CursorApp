@@ -13,12 +13,13 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -127,6 +128,103 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(delete("/api/files/1"))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void testUploadFile_EmptyFile() throws Exception {
+        // Given
+        MockMultipartFile emptyFile = new MockMultipartFile(
+                "file",
+                "empty.txt",
+                "text/plain",
+                new byte[0]
+        );
+
+        // When & Then
+        mockMvc.perform(multipart("/api/files/upload")
+                        .file(emptyFile))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("File is empty or not provided"));
+    }
+
+    @Test
+    void testUploadFile_IOException() throws Exception {
+        // Given
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "test.txt",
+                "text/plain",
+                "Hello World".getBytes()
+        );
+
+        when(fileService.uploadFile(any())).thenThrow(new IOException("File system error"));
+
+        // When & Then
+        mockMvc.perform(multipart("/api/files/upload")
+                        .file(file))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void testGetFileById_NotFound() throws Exception {
+        // Given
+        when(fileService.getFileById(1L)).thenThrow(new RuntimeException("File not found"));
+
+        // When & Then
+        mockMvc.perform(get("/api/files/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetFileById_IOException() throws Exception {
+        // Given
+        FileMetadata metadata = new FileMetadata();
+        metadata.setId(1L);
+        metadata.setFileName("test.txt");
+
+        FileMetadataResponse metadataResponse = new FileMetadataResponse();
+        metadataResponse.setId(1L);
+
+        when(fileService.getFileById(1L)).thenReturn(metadata);
+        when(fileService.analyzeFile(1L)).thenThrow(new IOException("Analysis error"));
+        when(fileMapper.toMetadataResponse(metadata)).thenReturn(metadataResponse);
+
+        // When & Then
+        mockMvc.perform(get("/api/files/1"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void testDownloadFile_NotFound() throws Exception {
+        // Given
+        when(fileService.getFilePath(1L)).thenThrow(new RuntimeException("File not found"));
+
+        // When & Then
+        mockMvc.perform(get("/api/files/1/download"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testDeleteFile_NotFound() throws Exception {
+        // Given - deleteFile calls getFileById internally, which throws RuntimeException
+        doThrow(new RuntimeException("File not found")).when(fileService).deleteFile(1L);
+
+        // When & Then - The controller catches RuntimeException and returns 404
+        mockMvc.perform(delete("/api/files/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testDeleteFile_IOException() throws Exception {
+        // Given
+        FileMetadata metadata = new FileMetadata();
+        when(fileService.getFileById(1L)).thenReturn(metadata);
+        doThrow(new IOException("Delete failed")).when(fileService).deleteFile(1L);
+
+        // When & Then
+        mockMvc.perform(delete("/api/files/1"))
+                .andExpect(status().isInternalServerError());
     }
 }
 

@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -162,6 +163,75 @@ class FileServiceTest {
         } catch (IOException e) {
             // Ignore cleanup errors
         }
+    }
+
+    @Test
+    void testGetFilePath() {
+        // Given
+        FileMetadata metadata = new FileMetadata();
+        metadata.setId(1L);
+        metadata.setStoragePath("test-uploads/file.txt");
+
+        when(repository.findById(1L)).thenReturn(Optional.of(metadata));
+
+        // When
+        java.nio.file.Path result = fileService.getFilePath(1L);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.toString().contains("file.txt"));
+        verify(repository, times(1)).findById(1L);
+    }
+
+    @Test
+    void testAnalyzeFile() throws IOException {
+        // Given
+        FileMetadata metadata = new FileMetadata();
+        metadata.setId(1L);
+        metadata.setStoragePath("test-uploads/analyze-test.txt");
+        metadata.setOriginalFileName("analyze-test.txt");
+        metadata.setMimeType("text/plain");
+        metadata.setFileSize(11L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(metadata));
+
+        // Create test file
+        Path testDir = Path.of("test-uploads");
+        Files.createDirectories(testDir);
+        Path testFile = testDir.resolve("analyze-test.txt");
+        Files.write(testFile, "Hello World".getBytes());
+
+        java.util.Map<String, Object> expectedAnalysis = new java.util.HashMap<>();
+        expectedAnalysis.put("fileName", "analyze-test.txt");
+        expectedAnalysis.put("fileSize", 11L);
+        expectedAnalysis.put("mimeType", "text/plain");
+
+        when(analysisService.analyzeFile(any(Path.class), eq("analyze-test.txt"), eq("text/plain"), eq(11L)))
+            .thenReturn(expectedAnalysis);
+
+        // When
+        java.util.Map<String, Object> result = fileService.analyzeFile(1L);
+
+        // Then
+        assertNotNull(result);
+        assertEquals("analyze-test.txt", result.get("fileName"));
+
+        // Cleanup
+        try {
+            Files.deleteIfExists(testFile);
+            Files.deleteIfExists(testDir);
+        } catch (IOException e) {
+            // Ignore cleanup errors
+        }
+    }
+
+    @Test
+    void testAnalyzeFile_FileNotFound() {
+        // Given
+        when(repository.findById(1L)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> fileService.analyzeFile(1L));
     }
 }
 
