@@ -32,14 +32,14 @@ export const uploadFile = async (file) => {
     const response = await axios.post(`${API_BASE_URL}/upload`, formData, {
       // Don't set Content-Type header - axios handles it automatically for FormData
       withCredentials: true,
-      headers: {
+    headers: {
         // Explicitly let axios set Content-Type for multipart/form-data
-      },
+    },
       maxContentLength: Infinity,
       maxBodyLength: Infinity,
-    });
+  });
     console.log('Upload response:', response);
-    return response.data;
+  return response.data;
   } catch (error) {
     console.error('Upload error:', error);
     console.error('Upload error response:', error.response);
@@ -56,7 +56,7 @@ export const getFiles = async () => {
       withCredentials: true,
     });
     console.log('API Response:', response);
-    return response.data;
+  return response.data;
   } catch (error) {
     console.error('getFiles error:', error);
     console.error('Error response:', error.response);

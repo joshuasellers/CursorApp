@@ -40,7 +40,7 @@ public class FileController {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest()
                 .body(ApiResponse.error("File is empty or not provided", "FILE_EMPTY"));
-        }
+            }
         
         try {
             var metadata = fileService.uploadFile(file);

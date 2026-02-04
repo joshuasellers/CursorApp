@@ -67,20 +67,20 @@ const FileList = ({ files, onFileDeleted, onFileSelected, showDownloadOnly = fal
               </button>
               {!showDownloadOnly && (
                 <>
-                  <button
-                    className="action-button view-button"
-                    onClick={() => onFileSelected && onFileSelected(file)}
-                    title="View Analysis"
-                  >
-                    👁️
-                  </button>
-                  <button
-                    className="action-button delete-button"
-                    onClick={() => handleDelete(file.id, file.originalFileName)}
-                    title="Delete"
-                  >
-                    🗑️
-                  </button>
+              <button
+                className="action-button view-button"
+                onClick={() => onFileSelected && onFileSelected(file)}
+                title="View Analysis"
+              >
+                👁️
+              </button>
+              <button
+                className="action-button delete-button"
+                onClick={() => handleDelete(file.id, file.originalFileName)}
+                title="Delete"
+              >
+                🗑️
+              </button>
                 </>
               )}
             </div>

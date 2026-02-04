@@ -87,24 +87,24 @@ function App() {
 
         {activeTab === 'upload' && (
           <>
-            <section className="upload-section">
-              <FileUpload onUploadSuccess={handleUploadSuccess} />
-            </section>
+        <section className="upload-section">
+          <FileUpload onUploadSuccess={handleUploadSuccess} />
+        </section>
 
-            <section className="files-section">
-              <FileList
-                files={files}
-                onFileDeleted={handleFileDeleted}
-                onFileSelected={handleFileSelected}
-              />
-            </section>
+        <section className="files-section">
+          <FileList
+            files={files}
+            onFileDeleted={handleFileDeleted}
+            onFileSelected={handleFileSelected}
+          />
+        </section>
 
-            {showAnalysis && selectedFile && (
-              <section className="analysis-section">
-                <FileAnalysis
-                  fileId={selectedFile.id}
-                  onClose={handleCloseAnalysis}
-                />
+        {showAnalysis && selectedFile && (
+          <section className="analysis-section">
+            <FileAnalysis
+              fileId={selectedFile.id}
+              onClose={handleCloseAnalysis}
+            />
               </section>
             )}
           </>
