@@ -128,6 +128,11 @@ public class FileService implements BaseService<FileMetadata> {
         metadata.setUploadDate(LocalDateTime.now());
         metadata.setStoragePath(storagePath);
         metadata.setMimeType(file.getContentType() != null ? file.getContentType() : "application/octet-stream");
+        
+        // Ensure timestamps are set (JPA auditing should handle this, but set as fallback)
+        LocalDateTime now = LocalDateTime.now();
+        metadata.setCreatedAt(now);
+        metadata.setUpdatedAt(now);
 
         return repository.save(metadata);
     }
